@@ -3,6 +3,7 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import prisma from '../db';
+import { AuthenticatedRequest } from '../../middleware/auth';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_hackathon_key';
 
@@ -53,8 +54,55 @@ export const login = async (req: Request, res: Response) => {
       { expiresIn: '24h' }
     );
 
-    res.status(200).json({ token, role: user.role });
+    // NEW: return a user object (not just role) so the frontend doesn't
+    // need to decode the JWT itself.
+    res.status(200).json({
+      token,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        departmentId: user.departmentId,
+      },
+    });
   } catch (error) {
     res.status(500).json({ error: 'Server error during login' });
   }
+};
+
+// NEW: used by the frontend on page load to validate an existing session
+// (protected by authenticateToken middleware — req.user is populated there)
+export const me = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const user = await prisma.employee.findUnique({
+      where: { id: req.user!.id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        departmentId: true,
+        isActive: true,
+      },
+    });
+
+    if (!user || !user.isActive) {
+      return res.status(401).json({ error: 'Account not found or inactive' });
+    }
+
+    res.status(200).json({ user });
+  } catch (error) {
+    res.status(500).json({ error: 'Server error fetching profile' });
+  }
+};
+
+// NEW: stub for now — hackathon scope doesn't include an email service yet.
+// Always responds success so the frontend flow works end-to-end; wire up
+// a real email/reset-token mechanism later if there's time.
+export const forgotPassword = async (req: Request, res: Response) => {
+  const { email } = req.body;
+  // Intentionally don't reveal whether the email exists (avoids account enumeration).
+  console.log(`[forgotPassword] reset requested for: ${email}`);
+  res.status(200).json({ message: 'If that email exists, a reset link has been sent.' });
 };
