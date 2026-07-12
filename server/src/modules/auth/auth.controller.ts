@@ -54,8 +54,6 @@ export const login = async (req: Request, res: Response) => {
       { expiresIn: '24h' }
     );
 
-    // NEW: return a user object (not just role) so the frontend doesn't
-    // need to decode the JWT itself.
     res.status(200).json({
       token,
       user: {
@@ -67,6 +65,9 @@ export const login = async (req: Request, res: Response) => {
       },
     });
   } catch (error) {
+    // 🚨 WE ADDED THIS LINE TO REVEAL THE REAL ERROR IN THE TERMINAL
+    console.error("🚨 LOGIN CRASH REASON: ", error);
+
     res.status(500).json({ error: 'Server error during login' });
   }
 };

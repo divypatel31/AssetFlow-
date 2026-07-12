@@ -82,11 +82,15 @@ export default function AuthScreen({ onAuthSuccess }: AuthScreenProps) {
     setIsLoading(true);
     try {
       const { token, user } = await login({ email, password });
+
       saveSession(token, user);
       onAuthSuccess(user);
     } catch (err: any) {
+      // ✅ FIX: Reveal exact frontend crash reason in the browser console
+      console.error("🚨 FRONTEND LOGIN CRASH:", err);
+      
       setFormError(
-        err?.response?.data?.error || "Invalid email or password."
+        err?.response?.data?.error || err?.message || "Invalid email or password."
       );
     } finally {
       setIsLoading(false);
@@ -119,8 +123,9 @@ export default function AuthScreen({ onAuthSuccess }: AuthScreenProps) {
       setConfirmPassword("");
       setMode("login");
     } catch (err: any) {
+      console.error("🚨 FRONTEND SIGNUP CRASH:", err);
       setFormError(
-        err?.response?.data?.error || "Could not create account. Try again."
+        err?.response?.data?.error || err?.message || "Could not create account. Try again."
       );
     } finally {
       setIsLoading(false);
@@ -142,7 +147,7 @@ export default function AuthScreen({ onAuthSuccess }: AuthScreenProps) {
       setForgotSent(true);
     } catch (err: any) {
       setFormError(
-        err?.response?.data?.error || "Could not send reset link. Try again."
+        err?.response?.data?.error || err?.message || "Could not send reset link. Try again."
       );
     } finally {
       setIsLoading(false);
@@ -191,44 +196,44 @@ export default function AuthScreen({ onAuthSuccess }: AuthScreenProps) {
           </div>
 
           {/* Right auth card */}
-          <div className="flex p-6 justify-center items-center">
-            <div className="max-w-xl shadow-[0_20px_60px_-24px_rgba(15,23,42,0.18)] rounded-3xl bg-white border-zinc-200 border-1 border-solid p-6 w-full">
-              <div className="border-zinc-200 border-t-0 border-r-0 border-b-1 border-l-0 border-solid flex pb-4 justify-between items-center gap-4">
+          <div className="flex-1 flex justify-center items-center bg-white p-4 lg:p-6 overflow-y-auto">
+            <div className="w-full max-w-[460px] bg-white rounded-3xl shadow-[0_20px_60px_-15px_rgba(0,0,0,0.08)] p-6 sm:p-8 my-auto">
+
+              {/* Header (Logo & Toggle) */}
+              <div className="flex justify-between items-center mb-6 gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="size-11 rounded-2xl bg-[#2b7fff] text-blue-50 flex justify-center items-center">
+                  <div className="size-10 rounded-xl bg-[#2b7fff] text-blue-50 flex justify-center items-center shadow-sm">
                     <Box className="size-5" />
                   </div>
                   <div>
-                    <div className="font-semibold text-lg leading-7 tracking-tight">
+                    <div className="font-semibold text-lg text-slate-900 tracking-tight">
                       AssetFlow
                     </div>
-                    <div className="text-[#71717b] text-xs leading-4">
+                    <div className="text-slate-500 text-[11px] leading-tight">
                       Track. Allocate. Maintain.
                     </div>
                   </div>
                 </div>
 
                 {mode !== "forgot" && (
-                  <div className="inline-flex rounded-full bg-zinc-100 p-1">
+                  <div className="inline-flex rounded-full bg-slate-100/80 p-1">
                     <button
                       type="button"
                       onClick={() => switchMode("login")}
-                      className={`font-medium rounded-full text-sm leading-5 px-4 py-2 ${
-                        mode === "login"
-                          ? "shadow-sm bg-white"
-                          : "text-[#71717b]"
-                      }`}
+                      className={`font-medium rounded-full text-xs px-3 py-1.5 transition-all ${mode === "login"
+                          ? "shadow-sm bg-white text-slate-900"
+                          : "text-slate-500 hover:text-slate-700"
+                        }`}
                     >
                       Log In
                     </button>
                     <button
                       type="button"
                       onClick={() => switchMode("signup")}
-                      className={`font-medium rounded-full text-sm leading-5 px-4 py-2 ${
-                        mode === "signup"
-                          ? "shadow-sm bg-white"
-                          : "text-[#71717b]"
-                      }`}
+                      className={`font-medium rounded-full text-xs px-3 py-1.5 transition-all ${mode === "signup"
+                          ? "shadow-sm bg-white text-slate-900"
+                          : "text-slate-500 hover:text-slate-700"
+                        }`}
                     >
                       Sign Up
                     </button>
@@ -236,33 +241,33 @@ export default function AuthScreen({ onAuthSuccess }: AuthScreenProps) {
                 )}
               </div>
 
-              <div className="space-y-6 mt-6">
-                <div className="rounded-2xl bg-zinc-100/40 border-zinc-200 border-1 border-solid p-4">
+              {/* Status Messages & Info Box */}
+              <div className="space-y-4">
+                <div className="rounded-xl bg-slate-50 p-4">
                   <div className="flex items-start gap-3">
-                    <div className="size-8 rounded-full bg-[#2b7fff]/10 text-[#2b7fff] flex mt-0.5 justify-center items-center">
+                    <div className="mt-0.5 text-[#2b7fff]">
                       <LockKeyhole className="size-4" />
                     </div>
-                    <div className="space-y-1">
-                      <div className="font-medium">
+                    <div className="space-y-0.5">
+                      <div className="font-medium text-slate-900 text-sm">
                         Enterprise authentication
                       </div>
-                      <div className="text-[#71717b] text-sm leading-5">
-                        Use your company email to access AssetFlow. New
-                        accounts are created as EMPLOYEE only; admin role
-                        assignment happens later.
+                      <div className="text-slate-500 text-xs leading-4">
+                        Use your company email to access AssetFlow. New accounts
+                        are created as EMPLOYEE only.
                       </div>
                     </div>
                   </div>
                 </div>
 
                 {formError && (
-                  <div className="rounded-xl bg-red-50 border border-red-200 text-[#e7000b] text-sm leading-5 px-4 py-3">
+                  <div className="rounded-xl bg-red-50 border border-red-100 text-red-600 text-xs px-3 py-2.5">
                     {formError}
                   </div>
                 )}
 
                 {mode === "login" && signupSuccess && (
-                  <div className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm leading-5 px-4 py-3">
+                  <div className="rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 text-xs px-3 py-2.5">
                     Account created — log in with your new credentials.
                   </div>
                 )}
@@ -270,43 +275,41 @@ export default function AuthScreen({ onAuthSuccess }: AuthScreenProps) {
                 {/* ---------------- LOGIN ---------------- */}
                 {mode === "login" && (
                   <form className="space-y-4" onSubmit={handleLogin}>
-                    <div className="space-y-2">
-                      <label className="font-medium text-sm leading-5">
+                    <div className="space-y-1.5">
+                      <label className="font-medium text-slate-900 text-sm block">
                         Email
                       </label>
                       <div className="relative">
-                        <Mail className="pointer-events-none top-1/2 size-4 -translate-y-1/2 text-[#71717b] absolute left-3" />
+                        <Mail className="pointer-events-none top-1/2 size-4 -translate-y-1/2 text-slate-400 absolute left-3.5" />
                         <input
-                          className="outline-none ring-offset-background rounded-xl bg-white text-sm leading-5 border-zinc-200 border-1 border-solid pl-10 pr-3 w-full h-11"
+                          className="outline-none focus:ring-2 focus:ring-[#2b7fff]/20 focus:border-[#2b7fff] transition-all rounded-xl bg-white text-sm border-slate-200 border pl-9 pr-3 w-full h-10"
                           placeholder="name@company.com"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                         />
                       </div>
                       {fieldErrors.email && (
-                        <p className="text-[#e7000b] text-xs leading-4">
-                          {fieldErrors.email}
-                        </p>
+                        <p className="text-red-500 text-xs">{fieldErrors.email}</p>
                       )}
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <div className="flex justify-between items-center gap-3">
-                        <label className="font-medium text-sm leading-5">
+                        <label className="font-medium text-slate-900 text-sm block">
                           Password
                         </label>
                         <button
                           type="button"
                           onClick={() => switchMode("forgot")}
-                          className="font-medium text-[#2b7fff] text-sm leading-5"
+                          className="font-medium text-[#2b7fff] hover:text-blue-700 text-xs transition-colors"
                         >
                           Forgot password?
                         </button>
                       </div>
                       <div className="relative">
-                        <Lock className="pointer-events-none top-1/2 size-4 -translate-y-1/2 text-[#71717b] absolute left-3" />
+                        <Lock className="pointer-events-none top-1/2 size-4 -translate-y-1/2 text-slate-400 absolute left-3.5" />
                         <input
-                          className="outline-none ring-offset-background rounded-xl bg-white text-sm leading-5 border-zinc-200 border-1 border-solid pl-10 pr-3 w-full h-11"
+                          className="outline-none focus:ring-2 focus:ring-[#2b7fff]/20 focus:border-[#2b7fff] transition-all rounded-xl bg-white text-sm border-slate-200 border pl-9 pr-3 w-full h-10"
                           placeholder="Enter your password"
                           type="password"
                           value={password}
@@ -314,28 +317,24 @@ export default function AuthScreen({ onAuthSuccess }: AuthScreenProps) {
                         />
                       </div>
                       {fieldErrors.password && (
-                        <p className="text-[#e7000b] text-xs leading-4">
-                          {fieldErrors.password}
-                        </p>
+                        <p className="text-red-500 text-xs">{fieldErrors.password}</p>
                       )}
                     </div>
 
                     <button
                       type="submit"
                       disabled={isLoading}
-                      className="inline-flex shadow-sm font-medium rounded-xl bg-[#2b7fff] text-blue-50 text-sm leading-5 px-4 justify-center items-center gap-2 w-full h-11 disabled:opacity-70"
+                      className="flex justify-center items-center gap-2 rounded-xl bg-[#2b7fff] hover:bg-blue-600 transition-colors text-white font-medium text-sm w-full h-10 disabled:opacity-70 mt-1"
                     >
-                      {isLoading && (
-                        <LoaderCircle className="size-4 animate-spin" />
-                      )}
+                      {isLoading && <LoaderCircle className="size-4 animate-spin" />}
                       Log In
                     </button>
 
-                    <div className="text-sm leading-5 border-zinc-200 border-t-1 border-r-0 border-b-0 border-l-0 border-solid flex pt-4 justify-center items-center gap-4">
+                    <div className="text-xs flex justify-center pt-2">
                       <button
                         type="button"
                         onClick={() => switchMode("signup")}
-                        className="text-[#71717b]"
+                        className="text-slate-500 hover:text-slate-800 transition-colors"
                       >
                         Don't have an account? Sign Up
                       </button>
@@ -345,102 +344,96 @@ export default function AuthScreen({ onAuthSuccess }: AuthScreenProps) {
 
                 {/* ---------------- SIGNUP ---------------- */}
                 {mode === "signup" && (
-                  <form className="space-y-4" onSubmit={handleSignup}>
-                    <div className="space-y-2">
-                      <label className="font-medium text-sm leading-5">
+                  <form className="space-y-3.5" onSubmit={handleSignup}>
+                    <div className="space-y-1.5">
+                      <label className="font-medium text-slate-900 text-sm block">
                         Full Name
                       </label>
                       <input
-                        className="outline-none ring-offset-background rounded-xl bg-white text-sm leading-5 border-zinc-200 border-1 border-solid px-3 w-full h-11"
+                        className="outline-none focus:ring-2 focus:ring-[#2b7fff]/20 focus:border-[#2b7fff] transition-all rounded-xl bg-white text-sm border-slate-200 border px-3.5 w-full h-10"
                         placeholder="Priya Sharma"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                       />
                       {fieldErrors.name && (
-                        <p className="text-[#e7000b] text-xs leading-4">
-                          {fieldErrors.name}
-                        </p>
+                        <p className="text-red-500 text-xs">{fieldErrors.name}</p>
                       )}
                     </div>
 
-                    <div className="space-y-2">
-                      <label className="font-medium text-sm leading-5">
+                    <div className="space-y-1.5">
+                      <label className="font-medium text-slate-900 text-sm block">
                         Email
                       </label>
                       <div className="relative">
-                        <Mail className="pointer-events-none top-1/2 size-4 -translate-y-1/2 text-[#71717b] absolute left-3" />
+                        <Mail className="pointer-events-none top-1/2 size-4 -translate-y-1/2 text-slate-400 absolute left-3.5" />
                         <input
-                          className="outline-none ring-offset-background rounded-xl bg-white text-sm leading-5 border-zinc-200 border-1 border-solid pl-10 pr-3 w-full h-11"
+                          className="outline-none focus:ring-2 focus:ring-[#2b7fff]/20 focus:border-[#2b7fff] transition-all rounded-xl bg-white text-sm border-slate-200 border pl-9 pr-3 w-full h-10"
                           placeholder="name@company.com"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                         />
                       </div>
                       {fieldErrors.email && (
-                        <p className="text-[#e7000b] text-xs leading-4">
-                          {fieldErrors.email}
-                        </p>
+                        <p className="text-red-500 text-xs">{fieldErrors.email}</p>
                       )}
                     </div>
 
-                    <div className="space-y-2">
-                      <label className="font-medium text-sm leading-5">
-                        Password
-                      </label>
-                      <div className="relative">
-                        <Lock className="pointer-events-none top-1/2 size-4 -translate-y-1/2 text-[#71717b] absolute left-3" />
-                        <input
-                          className="outline-none ring-offset-background rounded-xl bg-white text-sm leading-5 border-zinc-200 border-1 border-solid pl-10 pr-3 w-full h-11"
-                          placeholder="At least 8 characters"
-                          type="password"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                        />
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <label className="font-medium text-slate-900 text-sm block">
+                          Password
+                        </label>
+                        <div className="relative">
+                          <Lock className="pointer-events-none top-1/2 size-4 -translate-y-1/2 text-slate-400 absolute left-3.5" />
+                          <input
+                            className="outline-none focus:ring-2 focus:ring-[#2b7fff]/20 focus:border-[#2b7fff] transition-all rounded-xl bg-white text-sm border-slate-200 border pl-9 pr-2 w-full h-10"
+                            placeholder="8+ chars"
+                            type="password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                          />
+                        </div>
+                        {fieldErrors.password && (
+                          <p className="text-red-500 text-xs">{fieldErrors.password}</p>
+                        )}
                       </div>
-                      {fieldErrors.password && (
-                        <p className="text-[#e7000b] text-xs leading-4">
-                          {fieldErrors.password}
-                        </p>
-                      )}
-                    </div>
 
-                    <div className="space-y-2">
-                      <label className="font-medium text-sm leading-5">
-                        Confirm Password
-                      </label>
-                      <div className="relative">
-                        <Lock className="pointer-events-none top-1/2 size-4 -translate-y-1/2 text-[#71717b] absolute left-3" />
-                        <input
-                          className="outline-none ring-offset-background rounded-xl bg-white text-sm leading-5 border-zinc-200 border-1 border-solid pl-10 pr-3 w-full h-11"
-                          placeholder="Re-enter your password"
-                          type="password"
-                          value={confirmPassword}
-                          onChange={(e) => setConfirmPassword(e.target.value)}
-                        />
+                      <div className="space-y-1.5">
+                        <label className="font-medium text-slate-900 text-sm block">
+                          Confirm
+                        </label>
+                        <div className="relative">
+                          <Lock className="pointer-events-none top-1/2 size-4 -translate-y-1/2 text-slate-400 absolute left-3.5" />
+                          <input
+                            className="outline-none focus:ring-2 focus:ring-[#2b7fff]/20 focus:border-[#2b7fff] transition-all rounded-xl bg-white text-sm border-slate-200 border pl-9 pr-2 w-full h-10"
+                            placeholder="Re-enter"
+                            type="password"
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                          />
+                        </div>
+                        {fieldErrors.confirmPassword && (
+                          <p className="text-red-500 text-xs">
+                            {fieldErrors.confirmPassword}
+                          </p>
+                        )}
                       </div>
-                      {fieldErrors.confirmPassword && (
-                        <p className="text-[#e7000b] text-xs leading-4">
-                          {fieldErrors.confirmPassword}
-                        </p>
-                      )}
                     </div>
 
                     <button
                       type="submit"
                       disabled={isLoading}
-                      className="inline-flex shadow-sm font-medium rounded-xl bg-[#2b7fff] text-blue-50 text-sm leading-5 px-4 justify-center items-center gap-2 w-full h-11 disabled:opacity-70"
+                      className="flex justify-center items-center gap-2 rounded-xl bg-[#2b7fff] hover:bg-blue-600 transition-colors text-white font-medium text-sm w-full h-10 disabled:opacity-70 mt-1"
                     >
-                      {isLoading && (
-                        <LoaderCircle className="size-4 animate-spin" />
-                      )}
+                      {isLoading && <LoaderCircle className="size-4 animate-spin" />}
                       Create Account
                     </button>
 
-                    <div className="text-sm leading-5 border-zinc-200 border-t-1 border-r-0 border-b-0 border-l-0 border-solid flex pt-4 justify-center items-center gap-4">
+                    <div className="text-xs flex justify-center pt-2">
                       <button
                         type="button"
                         onClick={() => switchMode("login")}
-                        className="text-[#71717b]"
+                        className="text-slate-500 hover:text-slate-800 transition-colors"
                       >
                         Already have an account? Log In
                       </button>
@@ -453,21 +446,21 @@ export default function AuthScreen({ onAuthSuccess }: AuthScreenProps) {
                   <div className="space-y-4">
                     {!forgotSent ? (
                       <form className="space-y-4" onSubmit={handleForgotPassword}>
-                        <div className="space-y-2">
-                          <label className="font-medium text-sm leading-5">
+                        <div className="space-y-1.5">
+                          <label className="font-medium text-slate-900 text-sm block">
                             Email
                           </label>
                           <div className="relative">
-                            <Mail className="pointer-events-none top-1/2 size-4 -translate-y-1/2 text-[#71717b] absolute left-3" />
+                            <Mail className="pointer-events-none top-1/2 size-4 -translate-y-1/2 text-slate-400 absolute left-3.5" />
                             <input
-                              className="outline-none ring-offset-background rounded-xl bg-white text-sm leading-5 border-zinc-200 border-1 border-solid pl-10 pr-3 w-full h-11"
+                              className="outline-none focus:ring-2 focus:ring-[#2b7fff]/20 focus:border-[#2b7fff] transition-all rounded-xl bg-white text-sm border-slate-200 border pl-9 pr-3 w-full h-10"
                               placeholder="name@company.com"
                               value={email}
                               onChange={(e) => setEmail(e.target.value)}
                             />
                           </div>
                           {fieldErrors.email && (
-                            <p className="text-[#e7000b] text-xs leading-4">
+                            <p className="text-red-500 text-xs">
                               {fieldErrors.email}
                             </p>
                           )}
@@ -476,36 +469,33 @@ export default function AuthScreen({ onAuthSuccess }: AuthScreenProps) {
                         <button
                           type="submit"
                           disabled={isLoading}
-                          className="inline-flex shadow-sm font-medium rounded-xl bg-[#2b7fff] text-blue-50 text-sm leading-5 px-4 justify-center items-center gap-2 w-full h-11 disabled:opacity-70"
+                          className="flex justify-center items-center gap-2 rounded-xl bg-[#2b7fff] hover:bg-blue-600 transition-colors text-white font-medium text-sm w-full h-10 disabled:opacity-70"
                         >
-                          {isLoading && (
-                            <LoaderCircle className="size-4 animate-spin" />
-                          )}
+                          {isLoading && <LoaderCircle className="size-4 animate-spin" />}
                           Send Reset Link
                         </button>
                       </form>
                     ) : (
-                      <div className="rounded-2xl bg-zinc-100/50 text-[#71717b] text-sm leading-5 p-4">
+                      <div className="rounded-xl bg-slate-50 p-4">
                         <div className="flex items-start gap-3">
                           <Info className="size-4 text-[#2b7fff] mt-0.5" />
-                          <div className="space-y-1">
-                            <div className="font-medium text-zinc-950">
+                          <div className="space-y-0.5">
+                            <div className="font-medium text-slate-900 text-sm">
                               Check your email
                             </div>
-                            <div>
-                              We've sent a reset link to {email}. Follow it to
-                              set a new password.
+                            <div className="text-slate-500 text-xs leading-4">
+                              We've sent a reset link to <span className="font-medium">{email}</span>.
                             </div>
                           </div>
                         </div>
                       </div>
                     )}
 
-                    <div className="text-sm leading-5 border-zinc-200 border-t-1 border-r-0 border-b-0 border-l-0 border-solid flex pt-4 justify-center items-center gap-4">
+                    <div className="text-xs flex justify-center pt-2">
                       <button
                         type="button"
                         onClick={() => switchMode("login")}
-                        className="text-[#71717b]"
+                        className="text-slate-500 hover:text-slate-800 transition-colors"
                       >
                         Back to login
                       </button>

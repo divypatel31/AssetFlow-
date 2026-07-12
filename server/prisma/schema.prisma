@@ -1,266 +1,266 @@
-// server/prisma/schema.prisma
+  // server/prisma/schema.prisma
 
-generator client {
-  provider = "prisma-client-js"
-}
+  generator client {
+    provider = "prisma-client-js"
+  }
 
-datasource db {
-  provider = "postgresql"
-}
+  datasource db {
+    provider = "postgresql"
+  }
 
-enum Role {
-  ADMIN
-  ASSET_MANAGER
-  DEPARTMENT_HEAD
-  EMPLOYEE
-}
+  enum Role {
+    ADMIN
+    ASSET_MANAGER
+    DEPARTMENT_HEAD
+    EMPLOYEE
+  }
 
-enum AssetStatus {
-  AVAILABLE
-  ALLOCATED
-  RESERVED
-  UNDER_MAINTENANCE
-  LOST
-  RETIRED
-  DISPOSED
-}
+  enum AssetStatus {
+    AVAILABLE
+    ALLOCATED
+    RESERVED
+    UNDER_MAINTENANCE
+    LOST
+    RETIRED
+    DISPOSED
+  }
 
-enum BookingStatus {
-  UPCOMING
-  ONGOING
-  COMPLETED
-  CANCELLED
-}
+  enum BookingStatus {
+    UPCOMING
+    ONGOING
+    COMPLETED
+    CANCELLED
+  }
 
-enum MaintenancePriority {
-  LOW
-  MEDIUM
-  HIGH
-  CRITICAL
-}
+  enum MaintenancePriority {
+    LOW
+    MEDIUM
+    HIGH
+    CRITICAL
+  }
 
-enum MaintenanceStatus {
-  PENDING
-  APPROVED
-  REJECTED
-  TECHNICIAN_ASSIGNED
-  IN_PROGRESS
-  RESOLVED
-}
+  enum MaintenanceStatus {
+    PENDING
+    APPROVED
+    REJECTED
+    TECHNICIAN_ASSIGNED
+    IN_PROGRESS
+    RESOLVED
+  }
 
-enum TransferStatus {
-  REQUESTED
-  APPROVED
-  REJECTED
-}
+  enum TransferStatus {
+    REQUESTED
+    APPROVED
+    REJECTED
+  }
 
-enum AuditStatus {
-  DRAFT
-  IN_PROGRESS
-  COMPLETED
-}
+  enum AuditStatus {
+    DRAFT
+    IN_PROGRESS
+    COMPLETED
+  }
 
-enum AuditCondition {
-  VERIFIED
-  MISSING
-  DAMAGED
-}
+  enum AuditCondition {
+    VERIFIED
+    MISSING
+    DAMAGED
+  }
 
-model Department {
-  id               String       @id @default(uuid())
-  name             String       @unique
-  isActive         Boolean      @default(true)
-  parentId         String?
-  parentDepartment Department?  @relation("DepartmentHierarchy", fields: [parentId], references: [id])
-  childDepartments Department[]  @relation("DepartmentHierarchy")
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
+  model Department {
+    id               String       @id @default(uuid())
+    name             String       @unique
+    isActive         Boolean      @default(true)
+    parentId         String?
+    parentDepartment Department?  @relation("DepartmentHierarchy", fields: [parentId], references: [id])
+    childDepartments Department[]  @relation("DepartmentHierarchy")
+    createdAt        DateTime     @default(now())
+    updatedAt        DateTime     @updatedAt
 
-  // Relationships
-  employees        Employee[]
-  assets           Asset[]
-}
+    // Relationships
+    employees        Employee[]
+    assets           Asset[]
+  }
 
-model Employee {
-  id               String               @id @default(uuid())
-  email            String               @unique
-  passwordHash     String
-  name             String
-  role             Role                 @default(EMPLOYEE)
-  isActive         Boolean              @default(true)
-  createdAt        DateTime             @default(now())
-  updatedAt        DateTime             @updatedAt
+  model Employee {
+    id               String               @id @default(uuid())
+    email            String               @unique
+    passwordHash     String
+    name             String
+    role             Role                 @default(EMPLOYEE)
+    isActive         Boolean              @default(true)
+    createdAt        DateTime             @default(now())
+    updatedAt        DateTime             @updatedAt
 
-  // Relationships
-  departmentId     String?
-  department       Department?          @relation(fields: [departmentId], references: [id])
-  allocations      AllocationRecord[]
-  bookings         Booking[]
-  maintenances     MaintenanceRequest[]
-  auditedCycles    AuditAssignment[]
-}
+    // Relationships
+    departmentId     String?
+    department       Department?          @relation(fields: [departmentId], references: [id])
+    allocations      AllocationRecord[]
+    bookings         Booking[]
+    maintenances     MaintenanceRequest[]
+    auditedCycles    AuditAssignment[]
+  }
 
-model AssetCategory {
-  id            String   @id @default(uuid())
-  name          String   @unique
-  warrantyPeriod Int?    // Specific fields for hardware/electronics
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  model AssetCategory {
+    id            String   @id @default(uuid())
+    name          String   @unique
+    warrantyPeriod Int?    // Specific fields for hardware/electronics
+    createdAt     DateTime @default(now())
+    updatedAt     DateTime @updatedAt
 
-  // Relationships
-  assets        Asset[]
-}
+    // Relationships
+    assets        Asset[]
+  }
 
-model Asset {
-  id              String        @id @default(uuid())
-  assetTag        String        @unique // e.g., AF-0001
-  serialNumber    String        @unique
-  name            String
-  acquisitionDate DateTime
-  acquisitionCost Float
-  condition       String
-  location        String
-  isShared        Boolean       @default(false)
-  status          AssetStatus   @default(AVAILABLE)
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  model Asset {
+    id              String        @id @default(uuid())
+    assetTag        String        @unique // e.g., AF-0001
+    serialNumber    String        @unique
+    name            String
+    acquisitionDate DateTime
+    acquisitionCost Float
+    condition       String
+    location        String
+    isShared        Boolean       @default(false)
+    status          AssetStatus   @default(AVAILABLE)
+    createdAt       DateTime      @default(now())
+    updatedAt       DateTime      @updatedAt
 
-  // Relationships
-  categoryId      String
-  category        AssetCategory @relation(fields: [categoryId], references: [id])
-  departmentId    String?
-  department      Department?   @relation(fields: [departmentId], references: [id])
-  
-  allocations     AllocationRecord[]
-  bookings        Booking[]
-  maintenances    MaintenanceRequest[]
-  auditEntries    AuditEntry[]
-  discrepancies   DiscrepancyReport[]
-}
+    // Relationships
+    categoryId      String
+    category        AssetCategory @relation(fields: [categoryId], references: [id])
+    departmentId    String?
+    department      Department?   @relation(fields: [departmentId], references: [id])
+    
+    allocations     AllocationRecord[]
+    bookings        Booking[]
+    maintenances    MaintenanceRequest[]
+    auditEntries    AuditEntry[]
+    discrepancies   DiscrepancyReport[]
+  }
 
-model AllocationRecord {
-  id                 String         @id @default(uuid())
-  expectedReturnDate DateTime?
-  returnedAt         DateTime?
-  checkInNotes       String?
-  createdAt          DateTime       @default(now())
-  updatedAt          DateTime       @updatedAt
+  model AllocationRecord {
+    id                 String         @id @default(uuid())
+    expectedReturnDate DateTime?
+    returnedAt         DateTime?
+    checkInNotes       String?
+    createdAt          DateTime       @default(now())
+    updatedAt          DateTime       @updatedAt
 
-  // Relationships
-  assetId            String
-  asset              Asset          @relation(fields: [assetId], references: [id])
-  employeeId         String
-  employee           Employee       @relation(fields: [employeeId], references: [id])
-  transfers          TransferRequest[]
-}
+    // Relationships
+    assetId            String
+    asset              Asset          @relation(fields: [assetId], references: [id])
+    employeeId         String
+    employee           Employee       @relation(fields: [employeeId], references: [id])
+    transfers          TransferRequest[]
+  }
 
-model TransferRequest {
-  id          String         @id @default(uuid())
-  status      TransferStatus @default(REQUESTED)
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  model TransferRequest {
+    id          String         @id @default(uuid())
+    status      TransferStatus @default(REQUESTED)
+    createdAt   DateTime       @default(now())
+    updatedAt   DateTime       @updatedAt
 
-  // Relationships
-  allocationId String
-  allocation   AllocationRecord @relation(fields: [allocationId], references: [id])
-}
+    // Relationships
+    allocationId String
+    allocation   AllocationRecord @relation(fields: [allocationId], references: [id])
+  }
 
-model Booking {
-  id        String        @id @default(uuid())
-  startTime DateTime
-  endTime   DateTime
-  status    BookingStatus @default(UPCOMING)
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
+  model Booking {
+    id        String        @id @default(uuid())
+    startTime DateTime
+    endTime   DateTime
+    status    BookingStatus @default(UPCOMING)
+    createdAt DateTime      @default(now())
+    updatedAt DateTime      @updatedAt
 
-  // Relationships
-  assetId   String
-  asset     Asset         @relation(fields: [assetId], references: [id])
-  employeeId String
-  employee  Employee      @relation(fields: [employeeId], references: [id])
-}
+    // Relationships
+    assetId   String
+    asset     Asset         @relation(fields: [assetId], references: [id])
+    employeeId String
+    employee  Employee      @relation(fields: [employeeId], references: [id])
+  }
 
-model MaintenanceRequest {
-  id          String              @id @default(uuid())
-  description String
-  priority    MaintenancePriority @default(MEDIUM)
-  status      MaintenanceStatus   @default(PENDING)
-  technician  String?
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
+  model MaintenanceRequest {
+    id          String              @id @default(uuid())
+    description String
+    priority    MaintenancePriority @default(MEDIUM)
+    status      MaintenanceStatus   @default(PENDING)
+    technician  String?
+    createdAt   DateTime            @default(now())
+    updatedAt   DateTime            @updatedAt
 
-  // Relationships
-  assetId     String
-  asset       Asset               @relation(fields: [assetId], references: [id])
-  employeeId  String
-  employee    Employee            @relation(fields: [employeeId], references: [id])
-}
+    // Relationships
+    assetId     String
+    asset       Asset               @relation(fields: [assetId], references: [id])
+    employeeId  String
+    employee    Employee            @relation(fields: [employeeId], references: [id])
+  }
 
-model AuditCycle {
-  id              String             @id @default(uuid())
-  name            String
-  scopeDepartment String?
-  scopeLocation   String?
-  startDate       DateTime
-  endDate         DateTime
-  status          AuditStatus        @default(DRAFT)
-  createdAt       DateTime           @default(now())
-  updatedAt       DateTime           @updatedAt
+  model AuditCycle {
+    id              String             @id @default(uuid())
+    name            String
+    scopeDepartment String?
+    scopeLocation   String?
+    startDate       DateTime
+    endDate         DateTime
+    status          AuditStatus        @default(DRAFT)
+    createdAt       DateTime           @default(now())
+    updatedAt       DateTime           @updatedAt
 
-  // Relationships
-  auditors        AuditAssignment[]
-  auditEntries    AuditEntry[]
-  discrepancies   DiscrepancyReport[]
-}
+    // Relationships
+    auditors        AuditAssignment[]
+    auditEntries    AuditEntry[]
+    discrepancies   DiscrepancyReport[]
+  }
 
-model AuditAssignment {
-  id           String     @id @default(uuid())
-  auditCycleId String
-  auditCycle   AuditCycle @relation(fields: [auditCycleId], references: [id])
-  auditorId    String
-  auditor      Employee   @relation(fields: [auditorId], references: [id])
+  model AuditAssignment {
+    id           String     @id @default(uuid())
+    auditCycleId String
+    auditCycle   AuditCycle @relation(fields: [auditCycleId], references: [id])
+    auditorId    String
+    auditor      Employee   @relation(fields: [auditorId], references: [id])
 
-  @@unique([auditCycleId, auditorId])
-}
+    @@unique([auditCycleId, auditorId])
+  }
 
-model AuditEntry {
-  id           String         @id @default(uuid())
-  condition    AuditCondition
-  verifiedAt   DateTime       @default(now())
+  model AuditEntry {
+    id           String         @id @default(uuid())
+    condition    AuditCondition
+    verifiedAt   DateTime       @default(now())
 
-  // Relationships
-  auditCycleId String
-  auditCycle   AuditCycle     @relation(fields: [auditCycleId], references: [id])
-  assetId      String
-  asset        Asset          @relation(fields: [assetId], references: [id])
-}
+    // Relationships
+    auditCycleId String
+    auditCycle   AuditCycle     @relation(fields: [auditCycleId], references: [id])
+    assetId      String
+    asset        Asset          @relation(fields: [assetId], references: [id])
+  }
 
-model DiscrepancyReport {
-  id           String     @id @default(uuid())
-  description  String
-  isResolved   Boolean    @default(false)
-  createdAt    DateTime   @default(now())
+  model DiscrepancyReport {
+    id           String     @id @default(uuid())
+    description  String
+    isResolved   Boolean    @default(false)
+    createdAt    DateTime   @default(now())
 
-  // Relationships
-  auditCycleId String
-  auditCycle   AuditCycle @relation(fields: [auditCycleId], references: [id])
-  assetId      String
-  asset        Asset      @relation(fields: [assetId], references: [id])
-}
+    // Relationships
+    auditCycleId String
+    auditCycle   AuditCycle @relation(fields: [auditCycleId], references: [id])
+    assetId      String
+    asset        Asset      @relation(fields: [assetId], references: [id])
+  }
 
-model ActivityLog {
-  id        String   @id @default(uuid())
-  action    String
-  details   String
-  userId    String
-  createdAt DateTime @default(now())
-}
+  model ActivityLog {
+    id        String   @id @default(uuid())
+    action    String
+    details   String
+    userId    String
+    createdAt DateTime @default(now())
+  }
 
-model Notification {
-  id        String   @id @default(uuid())
-  title     String
-  message   String
-  userId    String
-  isRead    Boolean  @default(false)
-  createdAt DateTime @default(now())
-}
+  model Notification {
+    id        String   @id @default(uuid())
+    title     String
+    message   String
+    userId    String
+    isRead    Boolean  @default(false)
+    createdAt DateTime @default(now())
+  }

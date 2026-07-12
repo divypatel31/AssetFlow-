@@ -1,14 +1,26 @@
 // server/src/scripts/admin-seed.ts
-import { prisma } from '../lib/prisma'; // ADJUST THIS PATH to point to your actual prisma instance file
-import bcrypt from 'bcrypt';
-import dotenv from 'dotenv';
 
-dotenv.config();
+// 1. Load env variables FIRST, before importing anything else
+import 'dotenv/config'; 
+
+// 2. Now import the rest of your modules
+import bcrypt from 'bcrypt';
+import prisma from '../modules/db';
 
 async function seedAdmin() {
   try {
-    const email = 'admin@admin.com'; 
-    const password = 'AdminPassword123!'; 
+    const email = 'admin@gmail.com'; 
+    const password = 'Admin123!'; 
+    
+    // Check for an existing admin first to prevent crash
+    const existingAdmin = await prisma.employee.findUnique({
+      where: { email: email },
+    });
+
+    if (existingAdmin) {
+      console.log('⚠️ Super Admin account already exists for:', existingAdmin.email);
+      return; 
+    }
     
     const hashedPassword = await bcrypt.hash(password, 10);
 
@@ -17,7 +29,7 @@ async function seedAdmin() {
         name: 'Super Admin',
         email: email,
         passwordHash: hashedPassword,
-        role: 'ADMIN',
+        role: 'ADMIN', 
         isActive: true
       }
     });

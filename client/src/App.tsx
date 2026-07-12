@@ -1,6 +1,9 @@
 // client/src/App.tsx
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { useAuthStore } from './store/authStore';
+import type { AuthUser } from './api/auth';
+import api from './api/axios';
 
 // Layouts & Pages
 import MainLayout from './layouts/MainLayout';
@@ -13,12 +16,40 @@ const Allocations = () => <div className="text-2xl font-bold text-slate-800">All
 
 function App() {
   const token = useAuthStore((state) => state.token);
+  const login = useAuthStore((state) => state.login);
+  const [backendStatus, setBackendStatus] = useState<'checking' | 'online' | 'offline'>('checking');
+
+  useEffect(() => {
+    const checkBackend = async () => {
+      try {
+        await api.get('/health', { timeout: 3000 });
+        setBackendStatus('online');
+      } catch {
+        setBackendStatus('offline');
+      }
+    };
+
+    checkBackend();
+  }, []);
+
+  const handleAuthSuccess = (user: AuthUser) => {
+    const savedToken = localStorage.getItem('token');
+    if (savedToken) {
+      login(savedToken, user.role);
+    }
+  };
 
   return (
-    <BrowserRouter>
+    <div className="min-h-screen bg-white text-slate-900">
+      {backendStatus === 'offline' && (
+        <div className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          Backend is not reachable. Start the server and refresh the page.
+        </div>
+      )}
+      <BrowserRouter>
       <Routes>
         {/* Public Route: If the user has a token, redirect them away from the login page */}
-        <Route path="/login" element={!token ? <Login /> : <Navigate to="/" />} />
+        <Route path="/login" element={!token ? <Login onAuthSuccess={handleAuthSuccess} /> : <Navigate to="/" />} />
 
         {/* Protected Routes: Wrapped inside the MainLayout shell */}
         <Route element={token ? <MainLayout /> : <Navigate to="/login" />}>
@@ -39,6 +70,7 @@ function App() {
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </BrowserRouter>
+    </div>
   );
 }
 
