@@ -1,5 +1,8 @@
 {
-  "name": "tanstack_start_ts",
+  "name": "assetflow-client",
+  "version": "1.0.0",
+  "description": "Frontend interface for the AssetFlow Enterprise Asset & Resource Management System",
+  "author": "Divy Patel",
   "private": true,
   "sideEffects": false,
   "type": "module",
@@ -67,7 +70,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
-    "@lovable.dev/vite-tanstack-config": "2.9.0",
     "@types/node": "^22.16.5",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

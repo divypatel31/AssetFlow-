@@ -1,10 +1,20 @@
-<!-- LOVABLE:BEGIN -->
-> [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
-<!-- LOVABLE:END -->
+# AssetFlow - Frontend
+
+Enterprise Asset & Resource Management System. AssetFlow is a centralized ERP platform that helps organizations track physical assets, allocate them without conflict, book shared resources, and run structured maintenance workflows.
+
+## Tech Stack
+* React
+* Vite
+* Tailwind CSS
+* shadcn/ui
+
+## Getting Started
+
+### Prerequisites
+Make sure you have [Bun](https://bun.sh/) installed on your machine.
+
+### Installation
+
+1. Install the dependencies:
+   ```bash
+   bun install
