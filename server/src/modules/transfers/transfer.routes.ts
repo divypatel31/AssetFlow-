@@ -1,14 +1,32 @@
 // server/src/modules/transfers/transfer.routes.ts
 import { Router } from 'express';
-import { requestTransfer, approveTransfer } from './transfer.controller';
+import { Role } from '@prisma/client';
 import { authenticateToken, requireRoles } from '../../middleware/auth';
+import { 
+  requestTransfer, 
+  approveTransfer, 
+  rejectTransfer, 
+  getTransfers 
+} from './transfer.controller';
 
 const router = Router();
 
-// Any authenticated employee can request a transfer
-router.post('/request', authenticateToken, requestTransfer);
+// ==========================================
+// Security: Apply authentication globally
+// ==========================================
+router.use(authenticateToken);
 
-// Only Managers and Dept Heads can approve transfers
-router.post('/:id/approve', authenticateToken, requireRoles(['ASSET_MANAGER', 'DEPARTMENT_HEAD']), approveTransfer);
+const managementRoles = [Role.ADMIN, Role.ASSET_MANAGER, Role.DEPARTMENT_HEAD];
+
+// ---------------------------------------------------------------------------
+// Routes
+// ---------------------------------------------------------------------------
+// Any authenticated employee can view transfers and request a transfer
+router.get('/', getTransfers);
+router.post('/', requestTransfer);
+
+// Only Admins, Managers, and Dept Heads can approve or reject transfers
+router.post('/:id/approve', requireRoles(managementRoles), approveTransfer);
+router.post('/:id/reject', requireRoles(managementRoles), rejectTransfer);
 
 export default router;

@@ -1,12 +1,30 @@
 // server/src/modules/allocations/allocation.routes.ts
 import { Router } from 'express';
-import { allocateAsset, returnAsset } from './allocation.controller';
+import { Role } from '@prisma/client';
 import { authenticateToken, requireRoles } from '../../middleware/auth';
+import { 
+  allocateAsset, 
+  returnAsset, 
+  getAllocations 
+} from './allocation.controller';
 
 const router = Router();
 
-// Only Managers and Dept Heads can allocate or process returns
-router.post('/', authenticateToken, requireRoles(['ASSET_MANAGER', 'DEPARTMENT_HEAD']), allocateAsset);
-router.post('/:id/return', authenticateToken, requireRoles(['ASSET_MANAGER', 'DEPARTMENT_HEAD']), returnAsset);
+// ==========================================
+// Security: Apply authentication globally
+// ==========================================
+router.use(authenticateToken);
+
+const managementRoles = [Role.ADMIN, Role.ASSET_MANAGER, Role.DEPARTMENT_HEAD];
+
+// ---------------------------------------------------------------------------
+// Routes
+// ---------------------------------------------------------------------------
+// View all allocations
+router.get('/', requireRoles(managementRoles), getAllocations);
+
+// Allocate or return assets
+router.post('/', requireRoles(managementRoles), allocateAsset);
+router.post('/:id/return', requireRoles(managementRoles), returnAsset);
 
 export default router;

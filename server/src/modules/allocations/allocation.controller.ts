@@ -1,12 +1,39 @@
 // server/src/modules/allocations/allocation.controller.ts
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import prisma from '../db';
 import { AssetStatus } from '@prisma/client';
 import { AuthenticatedRequest } from '../../middleware/auth';
 
+// ---------------------------------------------------------------------------
+// Read / Fetch Allocations
+// ---------------------------------------------------------------------------
+export const getAllocations = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const allocations = await prisma.allocationRecord.findMany({
+      include: { 
+        asset: true, 
+        employee: { select: { id: true, name: true, email: true, department: true } } 
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    res.status(200).json(allocations);
+  } catch (error) {
+    console.error('Error fetching allocations:', error);
+    res.status(500).json({ error: 'Failed to fetch allocation records' });
+  }
+};
+
+// ---------------------------------------------------------------------------
+// Create / Allocate Asset
+// ---------------------------------------------------------------------------
 export const allocateAsset = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { assetId, employeeId, expectedReturnDate } = req.body;
+
+    if (!assetId || !employeeId) {
+      return res.status(400).json({ error: 'Asset ID and Employee ID are required' });
+    }
 
     // 1. Check if the asset is currently available
     const asset = await prisma.asset.findUnique({ where: { id: assetId } });
@@ -40,18 +67,28 @@ export const allocateAsset = async (req: AuthenticatedRequest, res: Response) =>
 
     res.status(201).json({ message: 'Asset allocated successfully', allocation });
   } catch (error) {
-    console.error(error);
+    console.error('Error allocating asset:', error);
     res.status(500).json({ error: 'Failed to allocate asset' });
   }
 };
 
+// ---------------------------------------------------------------------------
+// Update / Return Asset
+// ---------------------------------------------------------------------------
 export const returnAsset = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const allocationId = req.params.id as string;
     const { checkInNotes } = req.body;
 
     const allocation = await prisma.allocationRecord.findUnique({ where: { id: allocationId } });
-    if (!allocation) return res.status(404).json({ error: 'Allocation record not found' });
+    
+    if (!allocation) {
+      return res.status(404).json({ error: 'Allocation record not found' });
+    }
+    
+    if (allocation.returnedAt) {
+      return res.status(400).json({ error: 'Asset has already been returned' });
+    }
 
     // Mark returned and revert asset status to Available
     await prisma.$transaction([
@@ -70,6 +107,7 @@ export const returnAsset = async (req: AuthenticatedRequest, res: Response) => {
 
     res.status(200).json({ message: 'Asset returned successfully' });
   } catch (error) {
+    console.error('Error processing return:', error);
     res.status(500).json({ error: 'Failed to process return' });
   }
 };

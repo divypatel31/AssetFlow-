@@ -1,17 +1,34 @@
 // server/src/modules/maintenance/maintenance.routes.ts
 import { Router } from 'express';
-import { raiseRequest, approveRequest, resolveRequest } from './maintenance.controller';
+import { Role } from '@prisma/client';
 import { authenticateToken, requireRoles } from '../../middleware/auth';
+import { 
+  raiseRequest, 
+  approveRequest, 
+  rejectRequest,
+  resolveRequest, 
+  getMaintenanceRequests
+} from './maintenance.controller';
 
 const router = Router();
 
-// Any employee can raise a maintenance issue
-router.post('/raise', authenticateToken, raiseRequest);
+// ==========================================
+// Security: Apply authentication globally
+// ==========================================
+router.use(authenticateToken);
 
-// Only Asset Managers can approve requests (which flips the asset status)
-router.post('/:id/approve', authenticateToken, requireRoles(['ASSET_MANAGER']), approveRequest);
+const managementRoles = [Role.ADMIN, Role.ASSET_MANAGER];
 
-// Asset Managers mark it resolved once the technician finishes
-router.post('/:id/resolve', authenticateToken, requireRoles(['ASSET_MANAGER']), resolveRequest);
+// ---------------------------------------------------------------------------
+// Routes
+// ---------------------------------------------------------------------------
+// Any authenticated employee can view and raise a maintenance issue
+router.get('/', getMaintenanceRequests);
+router.post('/', raiseRequest);
+
+// Only Admins and Asset Managers can approve/reject/resolve requests
+router.post('/:id/approve', requireRoles(managementRoles), approveRequest);
+router.post('/:id/reject', requireRoles(managementRoles), rejectRequest);
+router.post('/:id/resolve', requireRoles(managementRoles), resolveRequest);
 
 export default router;

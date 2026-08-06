@@ -1,12 +1,16 @@
 // server/src/modules/auth/auth.controller.ts
 import { Request, Response } from 'express';
-import bcrypt from 'bcrypt';
+import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import prisma from '../db';
+import { Role } from '@prisma/client';
 import { AuthenticatedRequest } from '../../middleware/auth';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_hackathon_key';
 
+// ---------------------------------------------------------------------------
+// Signup
+// ---------------------------------------------------------------------------
 export const signup = async (req: Request, res: Response) => {
   try {
     const { email, password, name } = req.body;
@@ -18,22 +22,26 @@ export const signup = async (req: Request, res: Response) => {
 
     const passwordHash = await bcrypt.hash(password, 10);
 
-    // Rule: Signup creates an Employee account only
+    // Rule: Signup strictly creates an Employee account only
     const newUser = await prisma.employee.create({
       data: {
         email,
         passwordHash,
         name,
-        role: 'EMPLOYEE',
+        role: Role.EMPLOYEE,
       },
     });
 
     res.status(201).json({ message: 'Account created successfully', userId: newUser.id });
   } catch (error) {
+    console.error('Error during signup:', error);
     res.status(500).json({ error: 'Server error during signup' });
   }
 };
 
+// ---------------------------------------------------------------------------
+// Login
+// ---------------------------------------------------------------------------
 export const login = async (req: Request, res: Response) => {
   try {
     const { email, password } = req.body;
@@ -65,15 +73,16 @@ export const login = async (req: Request, res: Response) => {
       },
     });
   } catch (error) {
-    // 🚨 WE ADDED THIS LINE TO REVEAL THE REAL ERROR IN THE TERMINAL
+    // 🚨 REVEAL THE REAL ERROR IN THE TERMINAL
     console.error("🚨 LOGIN CRASH REASON: ", error);
-
     res.status(500).json({ error: 'Server error during login' });
   }
 };
 
-// NEW: used by the frontend on page load to validate an existing session
-// (protected by authenticateToken middleware — req.user is populated there)
+// ---------------------------------------------------------------------------
+// Session Validation (Me)
+// ---------------------------------------------------------------------------
+// Used by the frontend on page load to validate an existing session
 export const me = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const user = await prisma.employee.findUnique({
@@ -94,13 +103,16 @@ export const me = async (req: AuthenticatedRequest, res: Response) => {
 
     res.status(200).json({ user });
   } catch (error) {
+    console.error('Error fetching profile:', error);
     res.status(500).json({ error: 'Server error fetching profile' });
   }
 };
 
-// NEW: stub for now — hackathon scope doesn't include an email service yet.
-// Always responds success so the frontend flow works end-to-end; wire up
-// a real email/reset-token mechanism later if there's time.
+// ---------------------------------------------------------------------------
+// Forgot Password Stub
+// ---------------------------------------------------------------------------
+// Stub for now — hackathon scope doesn't include an email service yet.
+// Always responds success so the frontend flow works end-to-end.
 export const forgotPassword = async (req: Request, res: Response) => {
   const { email } = req.body;
   // Intentionally don't reveal whether the email exists (avoids account enumeration).

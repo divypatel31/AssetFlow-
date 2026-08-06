@@ -2,21 +2,15 @@
 import { Request, Response } from 'express';
 import prisma from '../db';
 import { Role } from '@prisma/client';
+import { AuthenticatedRequest } from '../../middleware/auth';
 
 // Roles assignable through this screen's role-change dropdown. ADMIN is
-// deliberately excluded — granting admin is a separate, higher-friction flow
-// and should never be reachable from a generic "change role" control.
+// deliberately excluded — granting admin is a separate, higher-friction flow.
 const ASSIGNABLE_ROLES: Role[] = ['EMPLOYEE', 'DEPARTMENT_HEAD', 'ASSET_MANAGER'] as Role[];
-
-// NOTE: Department has no `isActive` column yet in the schema shared so far.
-// This file assumes a migration adds `isActive Boolean @default(true)` to
-// Department (mirroring Employee.isActive). Flagging it explicitly rather
-// than silently depending on a field that may not exist yet.
 
 // ---------------------------------------------------------------------------
 // Departments
 // ---------------------------------------------------------------------------
-
 export const createDepartment = async (req: Request, res: Response) => {
   try {
     const { name, parentId } = req.body;
@@ -37,6 +31,7 @@ export const createDepartment = async (req: Request, res: Response) => {
     });
     res.status(201).json({ message: 'Department created successfully', department });
   } catch (error) {
+    console.error('Error creating department:', error);
     res.status(500).json({ error: 'Failed to create department' });
   }
 };
@@ -59,6 +54,7 @@ export const updateDepartment = async (req: Request, res: Response) => {
     });
     res.status(200).json({ message: 'Department updated successfully', department });
   } catch (error) {
+    console.error('Error updating department:', error);
     res.status(500).json({ error: 'Failed to update department' });
   }
 };
@@ -82,11 +78,12 @@ export const setDepartmentStatus = async (req: Request, res: Response) => {
       department,
     });
   } catch (error) {
+    console.error('Error updating department status:', error);
     res.status(500).json({ error: 'Failed to update department status' });
   }
 };
 
-export const getDepartments = async (req: Request, res: Response) => {
+export const getDepartments = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const departments = await prisma.department.findMany({
       include: {
@@ -94,12 +91,8 @@ export const getDepartments = async (req: Request, res: Response) => {
       },
     });
 
-    // Department Head isn't a stored column — it's derived as the employee
-    // in that department carrying the DEPARTMENT_HEAD role. If more than one
-    // employee in a department somehow holds that role, we surface the first
-    // and that's a data-integrity signal worth alerting on separately.
     const heads = await prisma.employee.findMany({
-      where: { role: 'DEPARTMENT_HEAD' as Role },
+      where: { role: Role.DEPARTMENT_HEAD },
       select: { id: true, name: true, departmentId: true },
     });
     const headByDept = new Map(heads.map((h) => [h.departmentId, h]));
@@ -116,14 +109,14 @@ export const getDepartments = async (req: Request, res: Response) => {
 
     res.status(200).json(result);
   } catch (error) {
+    console.error('Error fetching departments:', error);
     res.status(500).json({ error: 'Failed to fetch departments' });
   }
 };
 
 // ---------------------------------------------------------------------------
-// Asset categories
+// Asset Categories
 // ---------------------------------------------------------------------------
-
 export const createCategory = async (req: Request, res: Response) => {
   try {
     const { name, warrantyMonths } = req.body;
@@ -142,6 +135,7 @@ export const createCategory = async (req: Request, res: Response) => {
     });
     res.status(201).json({ message: 'Category created successfully', category });
   } catch (error) {
+    console.error('Error creating category:', error);
     res.status(500).json({ error: 'Failed to create category' });
   }
 };
@@ -162,11 +156,12 @@ export const updateCategory = async (req: Request, res: Response) => {
     });
     res.status(200).json({ message: 'Category updated successfully', category });
   } catch (error) {
+    console.error('Error updating category:', error);
     res.status(500).json({ error: 'Failed to update category' });
   }
 };
 
-export const getCategories = async (req: Request, res: Response) => {
+export const getCategories = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const categories = await prisma.assetCategory.findMany({
       include: { _count: { select: { assets: true } } },
@@ -180,6 +175,7 @@ export const getCategories = async (req: Request, res: Response) => {
       }))
     );
   } catch (error) {
+    console.error('Error fetching categories:', error);
     res.status(500).json({ error: 'Failed to fetch categories' });
   }
 };
@@ -199,6 +195,7 @@ export const deleteCategory = async (req: Request, res: Response) => {
     await prisma.assetCategory.delete({ where: { id } });
     res.status(200).json({ message: 'Category deleted successfully' });
   } catch (error) {
+    console.error('Error deleting category:', error);
     res.status(500).json({ error: 'Failed to delete category' });
   }
 };
@@ -206,7 +203,6 @@ export const deleteCategory = async (req: Request, res: Response) => {
 // ---------------------------------------------------------------------------
 // Employees
 // ---------------------------------------------------------------------------
-
 export const getEmployeeDirectory = async (req: Request, res: Response) => {
   try {
     const { search, departmentId, role, status } = req.query;
@@ -247,13 +243,11 @@ export const getEmployeeDirectory = async (req: Request, res: Response) => {
 
     res.status(200).json(employees);
   } catch (error) {
+    console.error('Error fetching employee directory:', error);
     res.status(500).json({ error: 'Failed to fetch directory' });
   }
 };
 
-// Renamed from `promoteEmployee`: this endpoint now also demotes (back to
-// EMPLOYEE), so "promote" was no longer an accurate name. Kept as a named
-// export change — update the route below and the frontend call site together.
 export const updateEmployeeRole = async (req: Request, res: Response) => {
   try {
     const { employeeId, newRole, departmentId } = req.body;
@@ -274,6 +268,7 @@ export const updateEmployeeRole = async (req: Request, res: Response) => {
 
     res.status(200).json({ message: 'Employee role updated successfully', updatedEmployee });
   } catch (error) {
+    console.error('Error updating employee role:', error);
     res.status(500).json({ error: 'Failed to update employee role' });
   }
 };
@@ -297,6 +292,7 @@ export const setEmployeeStatus = async (req: Request, res: Response) => {
       employee,
     });
   } catch (error) {
+    console.error('Error updating employee status:', error);
     res.status(500).json({ error: 'Failed to update employee status' });
   }
 };

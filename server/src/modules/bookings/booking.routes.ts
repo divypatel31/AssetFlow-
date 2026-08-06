@@ -1,12 +1,21 @@
 // server/src/modules/bookings/booking.routes.ts
 import { Router } from 'express';
-import { createBooking, cancelBooking } from './booking.controller';
 import { authenticateToken } from '../../middleware/auth';
+import { createBooking, cancelBooking, getBookings } from './booking.controller';
 
 const router = Router();
 
-// Any authenticated employee can book resources and cancel their bookings
-router.post('/', authenticateToken, createBooking);
-router.post('/:id/cancel', authenticateToken, cancelBooking);
+// ==========================================
+// Security: Apply authentication globally
+// ==========================================
+router.use(authenticateToken);
+
+// ---------------------------------------------------------------------------
+// Routes
+// ---------------------------------------------------------------------------
+// Any authenticated employee can view, book resources, and cancel their bookings
+router.get('/', getBookings);
+router.post('/', createBooking);
+router.post('/:id/cancel', cancelBooking);
 
 export default router;

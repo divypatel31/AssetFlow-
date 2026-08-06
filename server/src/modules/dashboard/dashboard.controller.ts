@@ -1,35 +1,37 @@
 // server/src/modules/dashboard/dashboard.controller.ts
 import { Response } from 'express';
 import prisma from '../db';
-import {
-  AssetStatus,
-  BookingStatus,
-  MaintenanceStatus,
-  TransferStatus,
-} from '@prisma/client';
+import { AssetStatus, BookingStatus, MaintenanceStatus, TransferStatus } from '@prisma/client';
 import { AuthenticatedRequest } from '../../middleware/auth';
 
-// Role-based scoping notes:
+// ===========================================================================
+// Role-Based Scoping Notes:
 // - ADMIN / ASSET_MANAGER  -> org-wide, no filter
 // - DEPARTMENT_HEAD        -> scoped to their department (via asset.departmentId)
 // - EMPLOYEE               -> scoped to records that belong to them personally
+// ===========================================================================
 
+// ---------------------------------------------------------------------------
+// Main Dashboard KPI Summary
+// ---------------------------------------------------------------------------
 export const getSummary = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const user = req.user!;
     const now = new Date();
+    
     const isOrgWide = user.role === 'ADMIN' || user.role === 'ASSET_MANAGER';
     const isDeptHead = user.role === 'DEPARTMENT_HEAD';
     const isEmployee = user.role === 'EMPLOYEE';
 
     const assetDeptScope = isDeptHead ? { departmentId: user.departmentId } : {};
 
+    // 1. Assets Available & Allocated
     const [assetsAvailable, assetsAllocated] = await Promise.all([
       isOrgWide || isDeptHead
         ? prisma.asset.count({
             where: { status: AssetStatus.AVAILABLE, ...assetDeptScope },
           })
-        : Promise.resolve(null), // not meaningful for an individual employee
+        : Promise.resolve(null), // Not meaningful for an individual employee
       isEmployee
         ? prisma.allocationRecord.count({
             where: { employeeId: user.id, returnedAt: null },
@@ -39,6 +41,7 @@ export const getSummary = async (req: AuthenticatedRequest, res: Response) => {
           }),
     ]);
 
+    // 2. Maintenance Today
     const maintenanceToday = await prisma.maintenanceRequest.count({
       where: {
         status: {
@@ -53,6 +56,7 @@ export const getSummary = async (req: AuthenticatedRequest, res: Response) => {
       },
     });
 
+    // 3. Active Bookings
     const activeBookings = await prisma.booking.count({
       where: {
         status: { in: [BookingStatus.UPCOMING, BookingStatus.ONGOING] },
@@ -61,6 +65,7 @@ export const getSummary = async (req: AuthenticatedRequest, res: Response) => {
       },
     });
 
+    // 4. Pending Transfers
     const pendingTransfers = await prisma.transferRequest.count({
       where: {
         status: TransferStatus.REQUESTED,
@@ -71,6 +76,7 @@ export const getSummary = async (req: AuthenticatedRequest, res: Response) => {
       },
     });
 
+    // 5. Upcoming & Overdue Returns
     const returnScope = {
       returnedAt: null,
       ...(isEmployee ? { employeeId: user.id } : {}),
@@ -87,7 +93,7 @@ export const getSummary = async (req: AuthenticatedRequest, res: Response) => {
     ]);
 
     res.status(200).json({
-      assetsAvailable, // null for EMPLOYEE — frontend hides this card in that case
+      assetsAvailable, // Returns null for EMPLOYEE so the frontend can hide this card
       assetsAllocated,
       maintenanceToday,
       activeBookings,
@@ -96,11 +102,14 @@ export const getSummary = async (req: AuthenticatedRequest, res: Response) => {
       overdueReturnsCount,
     });
   } catch (error) {
-    console.error(error);
+    console.error('Error loading dashboard summary:', error);
     res.status(500).json({ error: 'Failed to load dashboard summary' });
   }
 };
 
+// ---------------------------------------------------------------------------
+// Overdue Returns Alert List
+// ---------------------------------------------------------------------------
 export const getOverdueReturns = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const user = req.user!;
@@ -132,19 +141,21 @@ export const getOverdueReturns = async (req: AuthenticatedRequest, res: Response
 
     res.status(200).json(result);
   } catch (error) {
-    console.error(error);
+    console.error('Error loading overdue returns:', error);
     res.status(500).json({ error: 'Failed to load overdue returns' });
   }
 };
 
+// ---------------------------------------------------------------------------
+// Recent Activity Feed
+// ---------------------------------------------------------------------------
 export const getRecentActivity = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const user = req.user!;
     const isEmployee = user.role === 'EMPLOYEE';
 
     // NOTE: ActivityLog has no departmentId, so DEPARTMENT_HEAD currently sees
-    // org-wide activity like ADMIN/ASSET_MANAGER. Add a departmentId column
-    // to ActivityLog later if department-scoped activity feeds matter.
+    // org-wide activity like ADMIN/ASSET_MANAGER. 
     const logs = await prisma.activityLog.findMany({
       where: isEmployee ? { userId: user.id } : {},
       orderBy: { createdAt: 'desc' },
@@ -153,6 +164,7 @@ export const getRecentActivity = async (req: AuthenticatedRequest, res: Response
 
     res.status(200).json(logs);
   } catch (error) {
+    console.error('Error loading recent activity:', error);
     res.status(500).json({ error: 'Failed to load recent activity' });
   }
 };
