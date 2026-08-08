@@ -1,7 +1,7 @@
 // server/src/modules/allocations/allocation.routes.ts
 import { Router } from 'express';
 import { Role } from '@prisma/client';
-import { authenticateToken, requireRoles } from '../../middleware/auth';
+import { authenticate, requireRoles } from '../../middleware/auth';
 import { 
   allocateAsset, 
   returnAsset, 
@@ -13,7 +13,7 @@ const router = Router();
 // ==========================================
 // Security: Apply authentication globally
 // ==========================================
-router.use(authenticateToken);
+router.use(authenticate);
 
 const managementRoles = [Role.ADMIN, Role.ASSET_MANAGER, Role.DEPARTMENT_HEAD];
 

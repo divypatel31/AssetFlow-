@@ -1,6 +1,6 @@
 // server/src/modules/assets/asset.controller.ts
 import { Request, Response } from 'express';
-import prisma from '../db';
+import { prisma } from '../db';
 import { AssetStatus, Prisma } from '@prisma/client';
 
 // ---------------------------------------------------------------------------

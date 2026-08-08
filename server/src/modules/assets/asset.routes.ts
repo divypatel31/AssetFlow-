@@ -1,7 +1,7 @@
 // server/src/modules/assets/asset.routes.ts
 import { Router } from 'express';
 import { Role } from '@prisma/client';
-import { authenticateToken, requireRoles } from '../../middleware/auth';
+import { authenticate, requireRoles } from '../../middleware/auth';
 import { 
   registerAsset, 
   getAssets, 
@@ -13,7 +13,7 @@ import {
 const router = Router();
 
 // Apply authentication to ALL routes in this module
-router.use(authenticateToken);
+router.use(authenticate);
 
 // ---------------------------------------------------------------------------
 // Read Routes (Accessible to all authenticated employees)

@@ -1,6 +1,6 @@
 // server/src/modules/org/org.controller.ts
 import { Request, Response } from 'express';
-import prisma from '../db';
+import { prisma } from '../db';
 import { Role } from '@prisma/client';
 import { AuthenticatedRequest } from '../../middleware/auth';
 

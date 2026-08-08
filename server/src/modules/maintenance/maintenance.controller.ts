@@ -1,6 +1,6 @@
 // server/src/modules/maintenance/maintenance.controller.ts
 import { Response } from 'express';
-import prisma from '../db';
+import { prisma }from '../db';
 import { MaintenanceStatus, AssetStatus, MaintenancePriority, Role } from '@prisma/client';
 import { AuthenticatedRequest } from '../../middleware/auth';
 

@@ -1,11 +1,13 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Boxes, ShieldCheck, TrendingUp, Users } from "lucide-react";
+import { Boxes, ShieldCheck, TrendingUp, Users, Loader2 } from "lucide-react";
+import { toast } from "sonner"; // Assuming you have sonner installed based on your components
 
 export const Route = createFileRoute("/login")({
   component: LoginPage,
@@ -13,6 +15,47 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const [tab, setTab] = useState("login");
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  const { login } = useAuth();
+
+  // Form State
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const { data } = await api.post("/auth/login", { email, password });
+      
+      // 🚨 FIX: We only pass the user object now. The browser handles the token automatically!
+      login(data.user); 
+      
+      toast.success("Welcome back!");
+      navigate({ to: "/" });
+    } catch (error: any) {
+      toast.error(error.response?.data?.error || "Failed to sign in");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await api.post("/auth/signup", { email, password, name });
+      toast.success("Account created! Please log in.");
+      setTab("login");
+      setPassword(""); // Clear password for login attempt
+    } catch (error: any) {
+      toast.error(error.response?.data?.error || "Failed to create account");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2 bg-white">
@@ -82,61 +125,84 @@ function LoginPage() {
               <TabsTrigger value="signup">Create Account</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="login" className="mt-6 space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="email">Work email</Label>
-                <Input id="email" type="email" placeholder="you@company.com" />
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Password</Label>
-                  <button className="text-xs font-medium text-slate-600 hover:text-slate-900">
-                    Forgot password?
-                  </button>
+            <TabsContent value="login" className="mt-6">
+              <form onSubmit={handleLogin} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="email">Work email</Label>
+                  <Input 
+                    id="email" 
+                    type="email" 
+                    placeholder="you@company.com" 
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
                 </div>
-                <Input id="password" type="password" placeholder="••••••••" />
-              </div>
-              <Button asChild className="w-full bg-slate-900 hover:bg-slate-800">
-                <Link to="/">Sign in</Link>
-              </Button>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="password">Password</Label>
+                    <button type="button" className="text-xs font-medium text-slate-600 hover:text-slate-900">
+                      Forgot password?
+                    </button>
+                  </div>
+                  <Input 
+                    id="password" 
+                    type="password" 
+                    placeholder="••••••••" 
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                </div>
+                <Button type="submit" disabled={loading} className="w-full bg-slate-900 hover:bg-slate-800">
+                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Sign in"}
+                </Button>
+              </form>
             </TabsContent>
 
-            <TabsContent value="signup" className="mt-6 space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Full name</Label>
-                <Input id="name" placeholder="Jane Doe" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="s-email">Work email</Label>
-                <Input id="s-email" type="email" placeholder="you@company.com" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="s-password">Password</Label>
-                <Input id="s-password" type="password" placeholder="At least 8 characters" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="dept">Department</Label>
-                <Select>
-                  <SelectTrigger id="dept">
-                    <SelectValue placeholder="Select your department" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="eng">Engineering</SelectItem>
-                    <SelectItem value="ops">Operations</SelectItem>
-                    <SelectItem value="fin">Finance</SelectItem>
-                    <SelectItem value="hr">Human Resources</SelectItem>
-                    <SelectItem value="mkt">Marketing</SelectItem>
-                    <SelectItem value="sales">Sales</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <p className="rounded-md bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-600">
-                All new accounts are created with the <strong>Employee</strong> role.
-                An admin can promote you later.
-              </p>
-              <Button asChild className="w-full bg-slate-900 hover:bg-slate-800">
-                <Link to="/">Create account</Link>
-              </Button>
+            <TabsContent value="signup" className="mt-6">
+              <form onSubmit={handleSignup} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="name">Full name</Label>
+                  <Input 
+                    id="name" 
+                    placeholder="Jane Doe" 
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="s-email">Work email</Label>
+                  <Input 
+                    id="s-email" 
+                    type="email" 
+                    placeholder="you@company.com" 
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="s-password">Password</Label>
+                  <Input 
+                    id="s-password" 
+                    type="password" 
+                    placeholder="At least 8 characters" 
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    minLength={8}
+                  />
+                </div>
+                <p className="rounded-md bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-600">
+                  All new accounts are created with the <strong>Employee</strong> role.
+                  An admin can promote you later.
+                </p>
+                <Button type="submit" disabled={loading} className="w-full bg-slate-900 hover:bg-slate-800">
+                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Create account"}
+                </Button>
+              </form>
             </TabsContent>
           </Tabs>
         </div>

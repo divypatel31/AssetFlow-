@@ -1,6 +1,6 @@
 // server/src/modules/bookings/booking.controller.ts
 import { Response } from 'express';
-import prisma from '../db';
+import { prisma } from '../db';
 import { BookingStatus, Role } from '@prisma/client';
 import { AuthenticatedRequest } from '../../middleware/auth';
 

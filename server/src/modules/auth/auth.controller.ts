@@ -2,11 +2,11 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import prisma from '../db';
+import { prisma } from '../db';
 import { Role } from '@prisma/client';
 import { AuthenticatedRequest } from '../../middleware/auth';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_hackathon_key';
+const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret';
 
 // ---------------------------------------------------------------------------
 // Signup
@@ -22,7 +22,6 @@ export const signup = async (req: Request, res: Response) => {
 
     const passwordHash = await bcrypt.hash(password, 10);
 
-    // Rule: Signup strictly creates an Employee account only
     const newUser = await prisma.employee.create({
       data: {
         email,
@@ -62,8 +61,16 @@ export const login = async (req: Request, res: Response) => {
       { expiresIn: '24h' }
     );
 
+    // 🚨 SECURITY UPDATE: Attach the token to an httpOnly cookie
+    res.cookie('token', token, {
+      httpOnly: true, // Prevents JavaScript (XSS) from reading the token
+      secure: process.env.NODE_ENV === 'production', // Requires HTTPS in production
+      sameSite: 'lax', // CSRF protection
+      maxAge: 24 * 60 * 60 * 1000, // 24 hours
+    });
+
+    // We no longer send the token in the JSON body!
     res.status(200).json({
-      token,
       user: {
         id: user.id,
         name: user.name,
@@ -73,16 +80,23 @@ export const login = async (req: Request, res: Response) => {
       },
     });
   } catch (error) {
-    // 🚨 REVEAL THE REAL ERROR IN THE TERMINAL
     console.error("🚨 LOGIN CRASH REASON: ", error);
     res.status(500).json({ error: 'Server error during login' });
   }
 };
 
 // ---------------------------------------------------------------------------
+// Logout
+// ---------------------------------------------------------------------------
+// 🚨 NEW: Clears the httpOnly cookie to safely log the user out
+export const logout = async (req: Request, res: Response) => {
+  res.clearCookie('token');
+  res.status(200).json({ message: 'Logged out successfully' });
+};
+
+// ---------------------------------------------------------------------------
 // Session Validation (Me)
 // ---------------------------------------------------------------------------
-// Used by the frontend on page load to validate an existing session
 export const me = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const user = await prisma.employee.findUnique({
@@ -111,11 +125,8 @@ export const me = async (req: AuthenticatedRequest, res: Response) => {
 // ---------------------------------------------------------------------------
 // Forgot Password Stub
 // ---------------------------------------------------------------------------
-// Stub for now — hackathon scope doesn't include an email service yet.
-// Always responds success so the frontend flow works end-to-end.
 export const forgotPassword = async (req: Request, res: Response) => {
   const { email } = req.body;
-  // Intentionally don't reveal whether the email exists (avoids account enumeration).
   console.log(`[forgotPassword] reset requested for: ${email}`);
   res.status(200).json({ message: 'If that email exists, a reset link has been sent.' });
 };

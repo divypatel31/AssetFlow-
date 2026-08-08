@@ -1,41 +1,49 @@
 // server/src/middleware/auth.ts
-import { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
-import { Role } from '@prisma/client';
+import { Request, Response, NextFunction } from "express";
+import jwt from "jsonwebtoken";
 
-const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_hackathon_key';
-
-export interface AuthenticatedRequest extends Request {
-  user?: {
-    id: string;
-    email: string;
-    role: Role;
-    departmentId: string | null;
-  };
+interface JwtPayload {
+  id: string;
+  userId?: string; // Optional for backward compatibility
+  role: string;
+  departmentId?: string | null;
 }
 
-// Token Verification
-export const authenticateToken = (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+// Extend Express Request type
+export interface AuthenticatedRequest extends Request {
+  user?: JwtPayload;
+}
+
+export const authenticate = (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  // 🚨 SECURITY UPDATE: Read the token straight from the cookies
+  const token = req.cookies?.token;
 
   if (!token) {
-    return res.status(401).json({ error: 'Access token missing or invalid' });
+    return res.status(403).json({ error: "Access denied. No token provided." });
   }
 
-  jwt.verify(token, JWT_SECRET, (err, user) => {
-    if (err) return res.status(403).json({ error: 'Token expired or altered' });
-    req.user = user as AuthenticatedRequest['user'];
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || "fallback_secret") as JwtPayload;
+    req.user = decoded;
     next();
-  });
+  } catch (error: any) {
+    console.error("JWT Verification Failed:", error.message, "| Token received:", token); 
+    
+    return res.status(403).json({ error: "Invalid or expired token." });
+  }
 };
 
-// Role-Based Authorization Engine
-export const requireRoles = (allowedRoles: Role[]) => {
+// Role-based authorization middleware
+export const requireRoles = (allowedRoles: string[]) => {
   return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    if (!req.user || !allowedRoles.includes(req.user.role)) {
-       return res.status(403).json({ error: 'Forbidden: Insufficient privileges for this operation' });
+    if (!req.user) {
+      return res.status(403).json({ error: "Access denied. No user found." });
     }
+
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({ error: "Access denied. Insufficient permissions." });
+    }
+
     next();
   };
 };

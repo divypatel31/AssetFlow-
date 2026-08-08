@@ -1,6 +1,6 @@
 // server/src/modules/dashboard/dashboard.controller.ts
 import { Response } from 'express';
-import prisma from '../db';
+import { prisma } from '../db';
 import { AssetStatus, BookingStatus, MaintenanceStatus, TransferStatus } from '@prisma/client';
 import { AuthenticatedRequest } from '../../middleware/auth';
 

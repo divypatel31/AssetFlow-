@@ -1,6 +1,6 @@
 // server/src/modules/transfers/transfer.controller.ts
 import { Response } from 'express';
-import prisma from '../db';
+import { prisma } from '../db';
 import { TransferStatus, Role } from '@prisma/client';
 import { AuthenticatedRequest } from '../../middleware/auth';
 

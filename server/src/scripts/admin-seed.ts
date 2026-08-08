@@ -5,7 +5,7 @@ import 'dotenv/config';
 
 // 2. Now import the rest of your modules
 import bcrypt from 'bcrypt';
-import prisma from '../modules/db';
+import { prisma } from '../modules/db';
 
 async function seedAdmin() {
   try {

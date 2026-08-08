@@ -1,7 +1,7 @@
 // server/src/modules/org/org.routes.ts
 import { Router } from 'express';
 import { Role } from '@prisma/client';
-import { authenticateToken, requireRoles } from '../../middleware/auth';
+import { authenticate, requireRoles } from '../../middleware/auth';
 import {
   createDepartment,
   updateDepartment,
@@ -21,7 +21,7 @@ const router = Router();
 // ==========================================
 // Security: All Org routes require a valid JWT
 // ==========================================
-router.use(authenticateToken);
+router.use(authenticate);
 
 // ---------------------------------------------------------------------------
 // Departments

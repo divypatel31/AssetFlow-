@@ -1,6 +1,6 @@
 // server/src/modules/allocations/allocation.controller.ts
 import { Response } from 'express';
-import prisma from '../db';
+import { prisma } from '../db';
 import { AssetStatus } from '@prisma/client';
 import { AuthenticatedRequest } from '../../middleware/auth';
 

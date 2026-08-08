@@ -1,4 +1,4 @@
-import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useRouterState, useNavigate, Navigate } from "@tanstack/react-router";
 import {
   LayoutDashboard,
   Building2,
@@ -13,6 +13,8 @@ import {
   Bell,
   ChevronsLeft,
   ChevronsRight,
+  LogOut,
+  Loader2
 } from "lucide-react";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
@@ -36,14 +38,10 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
-import { RoleProvider, ROLES, useRole } from "@/lib/role";
+import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_app")({
-  component: () => (
-    <RoleProvider>
-      <AppLayout />
-    </RoleProvider>
-  ),
+  component: AppLayout,
 });
 
 const nav = [
@@ -59,24 +57,39 @@ const nav = [
 ] as const;
 
 const roleTone: Record<string, string> = {
-  Admin: "bg-slate-900 text-white",
-  "Asset Manager": "bg-sky-100 text-sky-800",
-  "Department Head": "bg-amber-100 text-amber-800",
-  Employee: "bg-emerald-100 text-emerald-800",
+  ADMIN: "bg-slate-900 text-white",
+  ASSET_MANAGER: "bg-sky-100 text-sky-800",
+  DEPARTMENT_HEAD: "bg-amber-100 text-amber-800",
+  EMPLOYEE: "bg-emerald-100 text-emerald-800",
 };
 
 function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { role, setRole, user, can } = useRole();
+  const { user, loading, logout, can } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-slate-50">
+        <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
+      </div>
+    );
+  }
+
+  // Route Guard: Redirect to login if unauthenticated
+  if (!user) {
+    return <Navigate to="/login" />;
+  }
+
+  const initials = user.name.split(" ").map(n => n[0]).join("").toUpperCase().substring(0, 2);
 
   const visibleNav = nav.filter((item) => {
-    if (item.to === "/org") return can.canSeeOrgSetup;
-    if (item.to === "/audits") return can.canSeeAudits;
-    if (item.to === "/reports") return can.canSeeReports;
-    if (item.to === "/allocation") return can.scope !== "self";
+    if (item.to === "/org") return can.seeOrgSetup;
+    if (item.to === "/audits") return can.seeAudits;
+    if (item.to === "/reports") return can.seeReports;
     return true;
   });
+  
   const current = nav.find((n) => n.to === pathname) ?? nav[0];
 
   return (
@@ -138,12 +151,14 @@ function AppLayout() {
         <div className="absolute inset-x-0 bottom-0 border-t border-slate-200 p-3">
           <div className={cn("flex items-center gap-3", collapsed && "justify-center")}>
             <Avatar className="h-9 w-9">
-              <AvatarFallback className="bg-slate-900 text-white text-xs">{user.initials}</AvatarFallback>
+              <AvatarFallback className="bg-slate-900 text-white text-xs">{initials}</AvatarFallback>
             </Avatar>
             {!collapsed && (
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{user.name}</p>
-                <p className="truncate text-xs text-slate-500">{role} · {user.dept}</p>
+                <p className="truncate text-xs text-slate-500">
+                  {user.role.replace('_', ' ')}
+                </p>
               </div>
             )}
           </div>
@@ -180,21 +195,18 @@ function AppLayout() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm" className="gap-2">
-                  <span className={cn("rounded px-1.5 py-0.5 text-[10px] font-semibold", roleTone[role])}>
-                    {role}
+                  <span className={cn("rounded px-1.5 py-0.5 text-[10px] font-semibold", roleTone[user.role] || roleTone.EMPLOYEE)}>
+                    {user.role.replace('_', ' ')}
                   </span>
-                  <span className="hidden sm:inline text-xs text-slate-500">Switch role</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel>Viewing as</DropdownMenuLabel>
+                <DropdownMenuLabel>Account Actions</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                {ROLES.map((r) => (
-                  <DropdownMenuItem key={r} onClick={() => setRole(r)} className="justify-between">
-                    <span className="text-sm">{r}</span>
-                    {r === role && <span className="text-xs text-slate-500">Active</span>}
-                  </DropdownMenuItem>
-                ))}
+                <DropdownMenuItem onClick={logout} className="text-red-600 cursor-pointer">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span>Log out</span>
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
 
@@ -202,6 +214,7 @@ function AppLayout() {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="relative">
                   <Bell className="h-5 w-5" />
+                  {/* Keep the red dot for UI polish until we connect notifications */}
                   <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500" />
                 </Button>
               </DropdownMenuTrigger>
@@ -215,19 +228,11 @@ function AppLayout() {
                   </div>
                   <p className="text-xs text-slate-500">Laptop AF-0114 · Priya · 3 days</p>
                 </DropdownMenuItem>
-                <DropdownMenuItem className="flex-col items-start gap-1">
-                  <span className="text-sm font-medium">Booking starts in 15m</span>
-                  <p className="text-xs text-slate-500">Conference Room A · 10:00 AM</p>
-                </DropdownMenuItem>
-                <DropdownMenuItem className="flex-col items-start gap-1">
-                  <span className="text-sm font-medium">Transfer request pending</span>
-                  <p className="text-xs text-slate-500">Projector AF-0221 · awaiting approval</p>
-                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
 
             <Avatar className="h-8 w-8">
-              <AvatarFallback className="bg-slate-900 text-white text-xs">{user.initials}</AvatarFallback>
+              <AvatarFallback className="bg-slate-900 text-white text-xs">{initials}</AvatarFallback>
             </Avatar>
           </div>
         </header>

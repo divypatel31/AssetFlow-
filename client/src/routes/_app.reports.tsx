@@ -13,6 +13,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_app/reports")({
   component: ReportsPage,
@@ -44,11 +45,13 @@ const heatData = [
 ];
 
 function ReportsPage() {
+  const { user } = useAuth();
+  
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Reports & Analytics</h1>
-        <p className="text-sm text-slate-500">Utilization, maintenance, and booking trends.</p>
+        <p className="text-sm text-slate-500">Utilization, maintenance, and booking trends for your organization.</p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

@@ -1,6 +1,6 @@
 // server/src/modules/audit/audit.controller.ts
 import { Response } from 'express';
-import prisma from '../db';
+import { prisma } from '../db';
 import { AuditStatus, AuditCondition, AssetStatus, Role } from '@prisma/client';
 import { AuthenticatedRequest } from '../../middleware/auth';
 

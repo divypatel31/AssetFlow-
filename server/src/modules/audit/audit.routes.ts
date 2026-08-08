@@ -1,7 +1,7 @@
 // server/src/modules/audit/audit.routes.ts
 import { Router } from 'express';
 import { Role } from '@prisma/client';
-import { authenticateToken, requireRoles } from '../../middleware/auth';
+import { authenticate, requireRoles } from '../../middleware/auth';
 import { 
   createAuditCycle, 
   logAuditEntry, 
@@ -15,7 +15,7 @@ const router = Router();
 // ==========================================
 // Security: Apply authentication globally
 // ==========================================
-router.use(authenticateToken);
+router.use(authenticate);
 
 const managementRoles = [Role.ADMIN, Role.ASSET_MANAGER];
 

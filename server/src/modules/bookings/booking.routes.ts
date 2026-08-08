@@ -1,6 +1,6 @@
 // server/src/modules/bookings/booking.routes.ts
 import { Router } from 'express';
-import { authenticateToken } from '../../middleware/auth';
+import { authenticate } from '../../middleware/auth';
 import { createBooking, cancelBooking, getBookings } from './booking.controller';
 
 const router = Router();
@@ -8,7 +8,7 @@ const router = Router();
 // ==========================================
 // Security: Apply authentication globally
 // ==========================================
-router.use(authenticateToken);
+router.use(authenticate);
 
 // ---------------------------------------------------------------------------
 // Routes
